@@ -16,12 +16,21 @@
       --line: #e5e7eb;
       --accent: #e60012;
       --accent-press: #c4000f;
+      --accent-shadow: rgba(230, 0, 18, 0.25);
       --accent-ink: #ffffff;
       --shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
       --pill: #f0f1f4;
       --pill-ink: #4b5563;
       --error-bg: #fff1f1;
       --error-ink: #b42318;
+    }
+
+    /* 네이버 내비 모드 (app=naver) */
+    :root[data-app="naver"] {
+      --accent: #03c75a;
+      --accent-press: #02a34a;
+      --accent-shadow: rgba(3, 199, 90, 0.28);
+      --accent-ink: #ffffff;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -33,12 +42,20 @@
         --line: #2e3138;
         --accent: #ff2d3d;
         --accent-press: #e01b2b;
+        --accent-shadow: rgba(255, 45, 61, 0.3);
         --accent-ink: #ffffff;
         --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
         --pill: #2a2d33;
         --pill-ink: #c4c9d1;
         --error-bg: #3a1c1f;
         --error-ink: #ffb4b4;
+      }
+
+      :root[data-app="naver"] {
+        --accent: #03c75a;
+        --accent-press: #02a34a;
+        --accent-shadow: rgba(3, 199, 90, 0.3);
+        --accent-ink: #ffffff;
       }
     }
 
@@ -129,7 +146,7 @@
       font-weight: 700;
       letter-spacing: -0.01em;
       text-decoration: none;
-      box-shadow: 0 8px 20px rgba(230, 0, 18, 0.25);
+      box-shadow: 0 8px 20px var(--accent-shadow);
       -webkit-tap-highlight-color: transparent;
       transition: transform 0.12s ease, background-color 0.12s ease;
     }
@@ -140,6 +157,32 @@
     }
 
     .open-btn svg { width: 20px; height: 20px; flex: none; }
+
+    .route-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--pill);
+      color: var(--pill-ink);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .route-btn:active {
+      transform: scale(0.985);
+      background: var(--line);
+    }
 
     .hint {
       margin: 14px 0 0;
@@ -171,7 +214,7 @@
         <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/>
         <circle cx="12" cy="10" r="2.5"/>
       </svg>
-      TMAP 길안내
+      <span id="eyebrowText">TMAP 길안내</span>
     </p>
 
     <h1 id="destName">도착지를 확인하고 있어요</h1>
@@ -179,12 +222,14 @@
 
     <hr class="divider">
 
-    <a id="openTmap" class="open-btn" href="#" hidden>
+    <a id="openApp" class="open-btn" href="#" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 11.5 21 3l-8.5 18-2.4-7.1L3 11.5z"/>
       </svg>
-      TMAP으로 길안내 시작
+      <span id="openBtnLabel">TMAP으로 길안내 시작</span>
     </a>
+
+    <a id="openRoute" class="route-btn" href="#" hidden>경로 먼저 보기</a>
 
     <p id="hint" class="hint" hidden>티맵이 열리지 않으면 위 버튼을 눌러 주세요.</p>
 
@@ -194,6 +239,11 @@
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
+
+      var APPNAME = "https://soojeong-star.github.io/tmap-go";
+      var rawApp = (params.get("app") || "").trim().toLowerCase();
+      var navApp = rawApp === "naver" ? "naver" : "tmap";
+
       var rawName = (params.get("name") || "").trim();
       var rawX = (params.get("x") || "").trim();
       var rawY = (params.get("y") || "").trim();
@@ -214,9 +264,22 @@
 
       var destNameEl = document.getElementById("destName");
       var coordsEl = document.getElementById("coords");
-      var openBtn = document.getElementById("openTmap");
+      var openBtn = document.getElementById("openApp");
+      var openBtnLabel = document.getElementById("openBtnLabel");
+      var openRoute = document.getElementById("openRoute");
+      var eyebrowText = document.getElementById("eyebrowText");
       var hintEl = document.getElementById("hint");
       var errorEl = document.getElementById("error");
+
+      // 앱 모드별 문구·테마
+      var isNaver = navApp === "naver";
+      document.documentElement.setAttribute("data-app", navApp);
+      document.title = isNaver ? "네이버 내비 길안내" : "TMAP 길안내";
+      eyebrowText.textContent = isNaver ? "네이버 내비 길안내" : "TMAP 길안내";
+      openBtnLabel.textContent = isNaver ? "네이버 내비로 길안내 시작" : "TMAP으로 길안내 시작";
+      hintEl.textContent = isNaver
+        ? "네이버 내비가 열리지 않으면 위 버튼을 눌러 주세요."
+        : "티맵이 열리지 않으면 위 버튼을 눌러 주세요.";
 
       if (!name) {
         destNameEl.textContent = "목적지 정보가 없어요";
@@ -231,21 +294,33 @@
         return;
       }
 
-      var tmapUrl =
-        "tmap://route?goalname=" + encodeURIComponent(name) +
-        "&goalx=" + x +
-        "&goaly=" + y;
+      var targetUrl;
+      if (isNaver) {
+        var naverParams =
+          "dlat=" + y +
+          "&dlng=" + x +
+          "&dname=" + encodeURIComponent(name) +
+          "&appname=" + encodeURIComponent(APPNAME);
+        targetUrl = "nmap://navigation?" + naverParams;
+        openRoute.href = "nmap://route/car?" + naverParams;
+        openRoute.hidden = false;
+      } else {
+        targetUrl =
+          "tmap://route?goalname=" + encodeURIComponent(name) +
+          "&goalx=" + x +
+          "&goaly=" + y;
+      }
 
       destNameEl.textContent = name;
       coordsEl.textContent = "위도 " + y + " · 경도 " + x;
 
-      openBtn.href = tmapUrl;
+      openBtn.href = targetUrl;
       openBtn.hidden = false;
       hintEl.hidden = false;
 
       // 페이지 로드 직후 자동으로 한 번 시도 (iOS Safari가 막으면 위 버튼 사용)
       try {
-        window.location.href = tmapUrl;
+        window.location.href = targetUrl;
       } catch (e) {
         /* 자동 이동이 막혀도 버튼은 동작한다 */
       }
